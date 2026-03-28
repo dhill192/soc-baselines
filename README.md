@@ -1,39 +1,89 @@
-# Case 001 — Localhost Baseline (Mac mini, macOS 12.7.6)
+# SOC Baselines Monitoring Lab
 
-**Analyst:** Dante Hill  
-**Host:** Dantes-Mac-mini  
-**Date (local):** $(date)  
-**Scope:** Baseline local services, ambient traffic, and running processes.
+**Case 001: Localhost Baseline (Mac mini, macOS 12.7.6)**
 
----
+This project documents a simple host-baselining exercise performed on a local macOS system. The goal was to capture a snapshot of normal local activity by reviewing listening ports, ambient loopback traffic, and active listening processes.
 
-## 1) Executive Summary
-No malicious activity observed during a 60-second loopback capture. Limited open ports expected for macOS services.
+## Overview
 
-## 2) Key Findings
-- **Open ports (localhost):** see `01_nmap_localhost.txt`
-- **Packet capture:** `02_lo0_60s.pcapng` (typical mDNS/NBNS/SMB discovery)
-- **Listening processes:** `03_processes_listening.json`
+Baselining is a basic but useful blue-team habit. Before suspicious behavior can be identified, it helps to know what "normal" looks like on a system.
 
-## 3) Evidence Notes
-- mDNS (`_ipp._tcp.local`, `_printer._tcp.local`) and NBNS `WORKGROUP<1d>` queries are typical for Apple printing/SMB discovery.
-- If SMB/File Sharing is disabled, port 445 should close on re-scan.
+In this case, I collected and reviewed three types of local evidence:
 
-## 4) Recommendations
-- Keep firewall enabled (it is).
-- Disable SMB sharing when not needed.
-- Re-baseline after any major changes (new DAW plugins, OS updates).
+- Open localhost ports
+- A short loopback packet capture
+- Processes associated with listening ports
 
-## 5) Commands Run (for reproducibility)
-\`\`\`bash
+## Executive Summary
+
+No malicious activity was observed during the local review. The 60-second loopback capture showed normal ambient traffic, and the open ports appeared consistent with expected macOS services.
+
+This project was built to practice host-level observation, evidence collection, and documenting normal system behavior in a SOC-style workflow.
+
+## Key Findings
+
+- **Open ports:** documented in `01_nmap_localhost.txt`
+- **Packet capture:** saved as `02_lo0_60s.pcapng`
+- **Listening processes:** exported to `03_processes_listening.json`
+
+Observed traffic included service discovery behavior such as:
+
+- mDNS
+- NBNS
+- SMB-related local discovery traffic
+
+These findings were assessed as typical background activity for a macOS host in a local network environment.
+
+## Evidence Notes
+
+### 1. Open Ports
+
+The localhost port scan showed a limited set of listening services consistent with expected system behavior.
+
+### 2. Loopback Packet Capture
+
+The packet capture contained typical local discovery traffic rather than signs of suspicious outbound communication or obvious exploitation attempts.
+
+Examples noted during review:
+
+- `_ipp._tcp.local`
+- `_printer._tcp.local`
+- `WORKGROUP<1d>` NBNS queries
+
+### 3. Listening Processes
+
+The listening process review helped map open ports back to running processes, which is a useful step when validating whether a service is expected or unfamiliar.
+
+## Recommendations
+
+- Keep the macOS firewall enabled
+- Disable SMB or file sharing when not needed
+- Re-baseline the system after major software or OS changes
+- Re-check any newly opened ports against known installed services
+
+## Tools Used
+
+- `nmap`
+- `tshark`
+- `osquery`
+- `jq`
+
+## Commands Used
+
+```bash
 nmap -sV -Pn -oN 01_nmap_localhost.txt localhost
+
 tshark -i lo0 -a duration:60 -w 02_lo0_60s.pcapng
-osqueryi --json "SELECT p.pid, p.name, p.path, p.cmdline, lp.port, lp.protocol FROM processes p LEFT JOIN listening_ports lp USING(pid) ORDER BY lp.port;" | jq '.' > 03_processes_listening.json
-\`\`\`
 
-## 6) Triage Checklist (quick)
-- [ ] Unexpected open ports?
-- [ ] Unknown process listening?
-- [ ] Odd destinations in pcap?
-- [ ] New unsigned binaries (if checked with osquery signature table)?
-
+osqueryi --json "
+SELECT
+  p.pid,
+  p.name,
+  p.path,
+  p.cmdline,
+  lp.port,
+  lp.protocol
+FROM processes p
+LEFT JOIN listening_ports lp USING(pid)
+ORDER BY lp.port;
+" | jq '.' > 03_processes_listening.json
