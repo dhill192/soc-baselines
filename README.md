@@ -1,3 +1,4 @@
+
 # SOC Baselines Monitoring Lab
 
 **Case 001: Localhost Baseline (Mac mini, macOS 12.7.6)**
@@ -16,7 +17,7 @@ In this case, I collected and reviewed three types of local evidence:
 
 ## Executive Summary
 
-No malicious activity was observed during the local review. The 60-second loopback capture showed normal ambient traffic, and the open ports appeared consistent with expected macOS services.
+No malicious activity was observed during the local baseline review. A localhost scan of the default Nmap top-1000 TCP ports found no open ports, and the 60-second loopback capture showed only normal local discovery-style traffic.
 
 This project was built to practice host-level observation, evidence collection, and documenting normal system behavior in a SOC-style workflow.
 
@@ -38,7 +39,7 @@ These findings were assessed as typical background activity for a macOS host in 
 
 ### 1. Open Ports
 
-The localhost port scan showed a limited set of listening services consistent with expected system behavior.
+The localhost scan did not identify open TCP ports within Nmap's default top-1000 port range at the time of testing. This suggested there were no commonly exposed local services listening on localhost during the baseline.
 
 ### 2. Loopback Packet Capture
 
